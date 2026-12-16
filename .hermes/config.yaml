@@ -650,7 +650,7 @@ browser:
 # opt-in for interactive CLI/TUI/Desktop/ACP sessions, but default on for unattended
 # gateway/cron sessions where nobody is present to interrupt a model that
 # ignores loop warnings.
-  engine: lightpanda
+  engine: auto
   cloud_provider: local
 tool_loop_guardrails:
   warnings_enabled: true
@@ -1698,13 +1698,13 @@ platform_toolsets:
 #   filesystem:
 #     command: npx
 #     args: ["-y", "@modelcontextprotocol/server-filesystem", "/home/user"]
+#    env:
+#      GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_..."
 #   notion:
 #     url: https://mcp.notion.com/mcp
-#   github:
-#     command: npx
-#     args: ["-y", "@modelcontextprotocol/server-github"]
-#     env:
-#       GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_..."
+  physcad:
+    command: npx
+    args: ["-y", "mcp-remote", "http://127.0.0.1:47173/mcp", "--allow-http"]
 #
 # Sampling (server-initiated LLM requests) — enabled by default.
 # Per-server config under the 'sampling' key:
@@ -2520,3 +2520,6 @@ known_builtin_toolsets:
 onboarding:
   seen:
     tool_progress_prompt: true
+command_allowlist:
+  - script execution via -e/-c flag
+  - script execution via heredoc

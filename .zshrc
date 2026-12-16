@@ -12,31 +12,46 @@ elif [ $# -eq 0 ]; then
         git clone $DOTFILES_REMOTE ~/.dotfiles
     else
         echo "[] checking for updates..."
-        git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles fetch
-        UPSTREAM=${1:-'@{u}'}
-        LOCAL=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-parse @)
-        REMOTE=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-parse "$UPSTREAM")
-        if [ $LOCAL != $REMOTE ]; then
-            echo "[] Update available..."
-            # Check for local uncommitted changes (staged or unstaged)
-            if ! git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles diff --quiet || \
-               ! git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles diff --cached --quiet; then
-                echo "[] Warning: Local uncommitted changes detected in .dotfiles. Skipping auto-update to avoid discarding changes."
-            else
-                # Check for local commits that are not upstream
-                _DOTFILES_BASE=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles merge-base @ "$UPSTREAM")
-                if [ "$LOCAL" != "$_DOTFILES_BASE" ]; then
-                    echo "[] Warning: Local commits detected in .dotfiles. Skipping auto-update to avoid discarding changes."
-                else
-                    # Safe to fast-forward pull
-                    git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles pull --ff-only
-                    source ~/.zshrc update
-                    return
-                fi
-            fi
+        _dotfiles_fetch_timeout="${DOTFILES_FETCH_TIMEOUT:-5}"
+        _dotfiles_fetch_status=0
+        if command -v timeout >/dev/null 2>&1; then
+            timeout "$_dotfiles_fetch_timeout" git --git-dir="$HOME/.dotfiles/.git" --work-tree="$HOME/.dotfiles" -c http.lowSpeedLimit=1 -c http.lowSpeedTime="$_dotfiles_fetch_timeout" fetch
+            _dotfiles_fetch_status=$?
         else
-            echo "[] .dotfiles are up to date"
+            git --git-dir="$HOME/.dotfiles/.git" --work-tree="$HOME/.dotfiles" -c http.lowSpeedLimit=1 -c http.lowSpeedTime="$_dotfiles_fetch_timeout" fetch
+            _dotfiles_fetch_status=$?
         fi
+        if [ $_dotfiles_fetch_status -eq 124 ]; then
+            echo "[] Update check timed out after ${_dotfiles_fetch_timeout}s; skipping update."
+        elif [ $_dotfiles_fetch_status -ne 0 ]; then
+            echo "[] Update check failed; skipping update."
+        else
+            UPSTREAM=${1:-'@{u}'}
+            LOCAL=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-parse @)
+            REMOTE=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-parse "$UPSTREAM")
+            if [ $LOCAL != $REMOTE ]; then
+                echo "[] Update available..."
+                # Check for local uncommitted changes (staged or unstaged)
+                if ! git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles diff --quiet || \
+                   ! git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles diff --cached --quiet; then
+                    echo "[] Warning: Local uncommitted changes detected in .dotfiles. Skipping auto-update to avoid discarding changes."
+                else
+                    # Check for local commits that are not upstream
+                    _DOTFILES_BASE=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles merge-base @ "$UPSTREAM")
+                    if [ "$LOCAL" != "$_DOTFILES_BASE" ]; then
+                        echo "[] Warning: Local commits detected in .dotfiles. Skipping auto-update to avoid discarding changes."
+                    else
+                        # Safe to fast-forward pull
+                        git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles pull --ff-only
+                        source ~/.zshrc update
+                        return
+                    fi
+                fi
+            else
+                echo "[] .dotfiles are up to date"
+            fi
+        fi
+        unset _dotfiles_fetch_timeout _dotfiles_fetch_status
     fi
 else
     echo "[✖] somethings weird"
@@ -255,6 +270,12 @@ done
 
 source $ZSH/oh-my-zsh.sh
 
+# zsh-uv-env activates before the theme loads; re-save the themed prompt
+if [[ -n $VIRTUAL_ENV && -n ${_OLD_VIRTUAL_PS1+x} ]]; then
+  _OLD_VIRTUAL_PS1="$PS1"
+  PS1="(${VIRTUAL_ENV_PROMPT}) $PS1"
+fi
+
 # User configuration
 
 # export MANPATH="/usr/local/man:$MANPATH"
@@ -425,11 +446,30 @@ if command -v flux >/dev/null; then
   . <(flux completion zsh)
 fi
 
-# generate uv completions
+# Match the project's uv pin at startup and when changing directories.
+_dotfiles_sync_uv_version() {
+    emulate -L zsh
+    local diagnostic MATCH MBEGIN MEND
+    local -a match mbegin mend
+    local pattern='^error: Required uv version .+ does not match the running version .+\. Update `uv` by running `uv self update ([0-9]+\.[0-9]+\.[0-9]+)`\.$'
+
+    command -v uv >/dev/null 2>&1 || return 0
+    # Let uv resolve its own configuration. Never run an unversioned update.
+    if ! diagnostic=$(command uv version --color never 2>&1 >/dev/null) &&
+        [[ ${diagnostic##*$'\n'} =~ $pattern ]]; then
+        command uv self update "$match[1]"
+    fi
+    return 0
+}
+
 if command -v uv >/dev/null 2>&1; then
+    _dotfiles_sync_uv_version
+    autoload -Uz add-zsh-hook
+    add-zsh-hook chpwd _dotfiles_sync_uv_version
+
     echo "[] getting uv completions"
-    eval "$(uv generate-shell-completion zsh)"
-    eval "$(uvx --generate-shell-completion zsh)"
+    eval "$(uv generate-shell-completion zsh --no-config)"
+    eval "$(uvx --generate-shell-completion zsh --no-config)"
 fi
 
 # completeions for vault
