@@ -1691,21 +1691,7 @@ platform_toolsets:
 #     entry falls back to the normal eager connect. The banner and the TUI show
 #     such a server as "lazy" with its cached tool count until it is first used.
 #
-# mcp_servers:
-#   time:
-#     command: uvx
-#     args: ["mcp-server-time"]
-#   filesystem:
-#     command: npx
-#     args: ["-y", "@modelcontextprotocol/server-filesystem", "/home/user"]
-#    env:
-#      GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_..."
-#   notion:
-#     url: https://mcp.notion.com/mcp
-  physcad:
-    command: npx
-    args: ["-y", "mcp-remote", "http://127.0.0.1:47173/mcp", "--allow-http"]
-
+mcp_servers:
   onshape-mcp:
     enabled: true
     remote: false
@@ -1714,7 +1700,32 @@ platform_toolsets:
     env:
       ONSHAPE_ACCESS_KEY: "REPLACE_WITH_ONSHAPE_ACCESS_KEY"
       ONSHAPE_SECRET_KEY: "REPLACE_WITH_ONSHAPE_SECRET_KEY"
-#
+  kicad:
+    command: node
+    args: ["/home/cberg18/Documents/KiCAD-MCP-Server/dist/index.js"]
+    env:
+      NODE_ENV: "production"
+      #PYTHONPATH: "/usr/bin/python3"
+      PYTHONPATH: "/usr/share/kicad/scripting/plugins:/usr/lib/python3/dist-packages"
+      LOG_LEVEL: "info"
+      KICAD_AUTO_LAUNCH: "false"
+  grafana:
+    command: uvx
+    args: ["mcp-grafana"]
+    env: {
+      "GRAFANA_URL": "https://grafana.byteshiftd.dev",
+      "GRAFANA_SERVICE_ACCOUNT_TOKEN": "REPLACE_WITH_GRAFANA_SERVICE_ACCOUNT_TOKEN"
+    }
+  physcad:
+    command: npx
+    args: ["-y", "mcp-remote", "http://127.0.0.1:47173/mcp", "--allow-http"]
+    env: {}
+  pcbpa:
+    url: "http://127.0.0.1:8765/mcp"
+    headers: {
+      "Authorization": "Bearer REPLACE_WITH_PCBPA_TOKEN"
+    }
+
 # Sampling (server-initiated LLM requests) — enabled by default.
 # Per-server config under the 'sampling' key:
 #   analysis:
