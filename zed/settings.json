@@ -7,6 +7,7 @@
 // custom settings, run the `open default settings` command
 // from the command palette or from `Zed` application menu.
 {
+  "diff_view_style": "unified",
   "document_symbols": "on",
   "document_folding_ranges": "on",
   "tabs": {
@@ -115,7 +116,7 @@
     },
     "model_parameters": [],
     "default_model": {
-      "effort": "medium",
+      "effort": "high",
       "enable_thinking": true,
       "provider": "google",
       "model": "gemini-4-hydrogen",
@@ -128,6 +129,11 @@
       "projects": [
         {
           "paths": [
+            "/home/cberg18"
+          ]
+        },
+        {
+          "paths": [
             "/home/cberg18/Documents"
           ]
         },
@@ -138,7 +144,17 @@
         },
         {
           "paths": [
+            "/home/cberg18/Documents/code/rack_fan_controller"
+          ]
+        },
+        {
+          "paths": [
             "/home/cberg18/Documents/code/role-docker-tls"
+          ]
+        },
+        {
+          "paths": [
+            "/home/cberg18/Documents/code/wled"
           ]
         },
         {
@@ -299,7 +315,6 @@
         ],
       },
       "initialization_options": {
-        "compilationDatabasePath": "/home/cberg18/Documents/code/wled/compile_commands.json",
         "fallbackFlags": ["-std=c++11"],
       },
     },
