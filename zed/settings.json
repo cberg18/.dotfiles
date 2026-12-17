@@ -53,6 +53,16 @@
         "PORTAINER_API_KEY": "REPLACE_WITH_PORTAINER_API_KEY",
         "PORTAINER_PROFILES": "BASE"
       }
+    },
+    "kicad": {
+      "command": "node",
+      "args": ["/home/cberg18/Documents/KiCAD-MCP-Server/dist/index.js"],
+      "env": {
+        "NODE_ENV": "production",
+        "PYTHONPATH": "/home/cberg18/Documents/kle.pcb/.venv/bin/python3",
+        "LOG_LEVEL": "info",
+        "KICAD_AUTO_LAUNCH": "false"
+      },
     }
   },
   "agent_servers": {
