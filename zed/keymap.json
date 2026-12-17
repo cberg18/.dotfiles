@@ -33,4 +33,28 @@
       "alt-shift-down": "editor::DuplicateLineDown",
     },
   },
+  {
+    "context": "Pane",
+    "bindings": {
+      "alt-f": "project_search::ToggleFilters"
+    }
+  },
+  {
+    "context": "Pane",
+    "unbind": {
+      "alt-find": "project_search::ToggleFilters"
+    }
+  },
+  {
+    "context": "ProjectPanel",
+    "bindings": {
+      "shift-f": "project_panel::NewSearchInDirectory"
+    }
+  },
+  {
+    "context": "ProjectPanel",
+    "unbind": {
+      "shift-find": "project_panel::NewSearchInDirectory"
+    }
+  }
 ]
