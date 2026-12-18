@@ -182,6 +182,11 @@ gcp1)
   export CPS1='--🌩'
   ;;
 
+*)
+  export RPS1C=034
+  export CPS1='--Φ'
+  ;;
+
 esac
 
 # Set name of the theme to load --- if set to "random", it will
