@@ -27,29 +27,28 @@ elif [ $# -eq 0 ]; then
             echo "[] Update check failed; skipping update."
         else
             UPSTREAM=${1:-'@{u}'}
-            LOCAL=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-parse @)
-            REMOTE=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-parse "$UPSTREAM")
-            if [ $LOCAL != $REMOTE ]; then
-                echo "[] Update available..."
-                # Check for local uncommitted changes (staged or unstaged)
-                if ! git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles diff --quiet || \
-                   ! git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles diff --cached --quiet; then
-                    echo "[] Warning: Local uncommitted changes detected in .dotfiles. Skipping auto-update to avoid discarding changes."
-                else
-                    # Check for local commits that are not upstream
-                    _DOTFILES_BASE=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles merge-base @ "$UPSTREAM")
-                    if [ "$LOCAL" != "$_DOTFILES_BASE" ]; then
-                        echo "[] Warning: Local commits detected in .dotfiles. Skipping auto-update to avoid discarding changes."
-                    else
-                        # Safe to fast-forward pull
-                        git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles pull --ff-only
-                        source ~/.zshrc update
-                        return
-                    fi
-                fi
-            else
+            # Count commits ahead/behind upstream: "<ahead> <behind>"
+            _dotfiles_counts=$(git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles rev-list --left-right --count "@...$UPSTREAM" 2>/dev/null)
+            _dotfiles_ahead=${${_dotfiles_counts%%[[:space:]]*}:-0}
+            _dotfiles_behind=${${_dotfiles_counts##*[[:space:]]}:-0}
+            if [ -z "$_dotfiles_counts" ]; then
+                echo "[] Warning: no upstream configured for .dotfiles; skipping update."
+            elif [ "$_dotfiles_behind" -eq 0 ]; then
                 echo "[] .dotfiles are up to date"
+            elif [ "$_dotfiles_ahead" -ne 0 ]; then
+                echo "[] Warning: .dotfiles has diverged from upstream ($_dotfiles_ahead local, $_dotfiles_behind remote commits). Skipping auto-update."
+            else
+                echo "[] Update available ($_dotfiles_behind commits behind)..."
+                # Local edits (e.g. filled-in secrets) are stashed and re-applied around the pull
+                if git --git-dir=$HOME/.dotfiles/.git --work-tree=$HOME/.dotfiles pull --ff-only --autostash; then
+                    unset _dotfiles_counts _dotfiles_ahead _dotfiles_behind
+                    source ~/.zshrc update
+                    return
+                else
+                    echo "[] Warning: auto-update failed; resolve manually in ~/.dotfiles."
+                fi
             fi
+            unset _dotfiles_counts _dotfiles_ahead _dotfiles_behind
         fi
         unset _dotfiles_fetch_timeout _dotfiles_fetch_status
     fi
@@ -180,6 +179,11 @@ steamdeck)
 gcp1)
   export RPS1C=034
   export CPS1='--🌩'
+  ;;
+
+*)
+  export RPS1C=034
+  export CPS1='--Φ'
   ;;
 
 esac

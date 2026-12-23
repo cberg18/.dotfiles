@@ -5,6 +5,7 @@ MCP_CONFIG_FILES=(
     "$HOME/.dotfiles/zed/settings.json"
     "$HOME/.dotfiles/gemini/settings.json"
     "$HOME/.dotfiles/codewhale/mcp.json"
+    "$HOME/.dotfiles/.hermes/config.yaml"
 )
 
 _creds_encrypt_file() {
