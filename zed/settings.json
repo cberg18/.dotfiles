@@ -134,6 +134,11 @@
         },
         {
           "paths": [
+            "/home/cberg18/.dotfiles"
+          ]
+        },
+        {
+          "paths": [
             "/home/cberg18/Documents"
           ]
         },
